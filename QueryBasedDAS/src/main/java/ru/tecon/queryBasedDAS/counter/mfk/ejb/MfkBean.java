@@ -65,7 +65,7 @@ public class MfkBean {
                                                     "on md.object_id = mo.id " +
                                                         "where ms.name = ? " +
                                                             "and mc.name = any(?) " +
-                                                            "and mo.name = ?" +
+                                                            "and mo.name = ? " +
                                                             "and date > ? " +
                                                         "order by date";
     private static final String SELECT_SERVER = "select id, scheme, host, port, path from mfk_server where name = ?";
@@ -78,7 +78,7 @@ public class MfkBean {
                                                     "join public.mfk_object mo " +
                                                         "on md.object_id = mo.id " +
                                                             "where ms.name = ? " +
-                                                                "and mo.name = ?" +
+                                                                "and mo.name = ? " +
                                                             "group by mc.name";
     private static final String SELECT_LAST_DATA = "select value from mfk_data md " +
                                                         "join mfk_config mc " +
@@ -89,7 +89,7 @@ public class MfkBean {
                                                             "on md.object_id = mo.id " +
                                                                 "where ms.name = ? " +
                                                                     "and mc.name = ? " +
-                                                                    "and mo.name = ?" +
+                                                                    "and mo.name = ? " +
                                                                     "and date = ?";
     private static final String SELECT_GROUP_DATA = "select mop.name, mop.count from mfk_object_package mop " +
                                                         "join mfk_object mo " +
