@@ -12,6 +12,14 @@
     "ru.tecon.queryBasedDAS.counter.assd.ASSDCounter"
   ],
   "remotes": {
+    "postgresProd": {
+      "url": "172.16.4.57",
+      "port": 3700,
+      "serviceName": "uploaderService",
+      "ejbName": "uploaderServiceBean",
+      "listenerEjbName": "listenerServiceBean",
+      "priority": 4
+    },
     "postgres": {
       "url": "172.16.4.139",
       "port": 3700,
