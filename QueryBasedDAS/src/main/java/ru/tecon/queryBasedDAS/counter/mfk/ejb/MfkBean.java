@@ -22,7 +22,7 @@ import ru.tecon.uploaderService.model.Config;
 import ru.tecon.uploaderService.model.DataModel;
 
 import javax.annotation.Resource;
-import javax.ejb.Stateless;
+import javax.ejb.*;
 import javax.inject.Inject;
 import javax.sql.DataSource;
 import java.io.IOException;
@@ -53,9 +53,6 @@ public class MfkBean {
     private static final String SELECT_OBJECTS = "select concat(b.name, '_', a.name) " +
                                                     "from mfk_object a, mfk_server b " +
                                                         "where a.server_id = b.id";
-    private static final String SELECT_CONFIG = "select name " +
-                                                    "from mfk_config " +
-                                                        "where server_id = ?";
     private static final String SELECT_DATA = "select value, date, mc.name from mfk_data md " +
                                                 "join mfk_config mc " +
                                                     "on mc.id = md.param_id " +
@@ -68,7 +65,6 @@ public class MfkBean {
                                                             "and mo.name = ? " +
                                                             "and date > ? " +
                                                         "order by date";
-    private static final String SELECT_SERVER = "select id, scheme, host, port, path from mfk_server where name = ?";
     private static final String SELECT_ALL_SERVER = "select id, name, scheme, host, port, path from mfk_server";
     private static final String SELECT_MAX_DATE = "select mc.name as param_name, max(date) as date from mfk_data md " +
                                                     "join mfk_config mc " +
@@ -112,6 +108,9 @@ public class MfkBean {
     @Resource(name = "jdbc/mfk")
     private DataSource ds;
 
+    @EJB
+    private MfkServerBean mfkServerBean;
+
     public List<String> getObjects() {
         List<String> result = new ArrayList<>();
         try (Connection connect = ds.getConnection();
@@ -128,29 +127,8 @@ public class MfkBean {
 
     public Set<Config> getConfig(String object) {
         logger.info("load config for {}", object);
-        Set<Config> result = new HashSet<>();
-        try (Connection connect = ds.getConnection();
-             PreparedStatement stmServer = connect.prepareStatement(SELECT_SERVER);
-             PreparedStatement stm = connect.prepareStatement(SELECT_CONFIG)) {
-            stmServer.setString(1, object.split("_")[0]);
-            ResultSet resServer = stmServer.executeQuery();
-            if (resServer.next()) {
-                // Загрузка исторической конфигурации
-                stm.setInt(1, resServer.getInt("id"));
-                ResultSet res = stm.executeQuery();
-                while (res.next()) {
-                    String value = res.getString(1);
-                    if (value.contains("::")) {
-                        String[] split = value.split("::");
-                        result.add(new Config(split[0], split[1]));
-                    } else {
-                        result.add(new Config(value));
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            logger.warn("Error load config for {}", object, e);
-        }
+
+        Set<Config> result = mfkServerBean.getServerConfig(object);
 
         // Загрузка мгновенной конфигурации
         Map<String, String> parameters = new HashMap<>();
@@ -160,7 +138,7 @@ public class MfkBean {
 
             object = object.split("_")[0];
 
-            Map<String, URI> uri = getURI(Set.of(object), List.of("api", "instantConfig"), parameters);
+            Map<String, URI> uri = mfkServerBean.getURI(Set.of(object), List.of("api", "instantConfig"), parameters);
 
             if (!uri.isEmpty()) {
                 RequestConfig requestConfig = RequestConfig.custom()
@@ -318,7 +296,7 @@ public class MfkBean {
 
             objectName = objectName.split("_")[0];
 
-            Map<String, URI> uri = getURI(Set.of(objectName), List.of("api", "instantData"), parameters);
+            Map<String, URI> uri = mfkServerBean.getURI(Set.of(objectName), List.of("api", "instantData"), parameters);
 
             if (!uri.isEmpty()) {
                 try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
@@ -434,7 +412,7 @@ public class MfkBean {
 
             objectName = objectName.split("_")[0];
 
-            Map<String, URI> uri = getURI(Set.of(objectName), List.of("api", "reset"), parameters);
+            Map<String, URI> uri = mfkServerBean.getURI(Set.of(objectName), List.of("api", "reset"), parameters);
 
             if (!uri.isEmpty()) {
                 try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
@@ -466,7 +444,7 @@ public class MfkBean {
 
             objectName = objectName.split("_")[0];
 
-            Map<String, URI> uri = getURI(Set.of(objectName), List.of("api", "getTraffic"), parameters);
+            Map<String, URI> uri = mfkServerBean.getURI(Set.of(objectName), List.of("api", "getTraffic"), parameters);
 
             if (!uri.isEmpty()) {
                 try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
@@ -494,7 +472,7 @@ public class MfkBean {
         logger.info("get traffic for {}", objectNames);
         Map<String, String> result = new HashMap<>();
 
-        Map<String, URI> uri = getURI(objectNames.keySet(), List.of("api", "getTraffic"), Map.of());
+        Map<String, URI> uri = mfkServerBean.getURI(objectNames.keySet(), List.of("api", "getTraffic"), Map.of());
 
         try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
             for (Map.Entry<String, List<String>> entry: objectNames.entrySet()) {
@@ -617,7 +595,7 @@ public class MfkBean {
 
             objectName = objectName.split("_")[0];
 
-            Map<String, URI> uri = getURI(Set.of(objectName), List.of("api", "sysInfo"), parameters);
+            Map<String, URI> uri = mfkServerBean.getURI(Set.of(objectName), List.of("api", "sysInfo"), parameters);
 
             if (!uri.isEmpty()) {
                 RequestConfig requestConfig = RequestConfig.custom()
@@ -670,7 +648,7 @@ public class MfkBean {
 
             objectName = objectName.split("_")[0];
 
-            Map<String, URI> uri = getURI(Set.of(objectName), List.of("api", "synchronizeDate"), parameters);
+            Map<String, URI> uri = mfkServerBean.getURI(Set.of(objectName), List.of("api", "synchronizeDate"), parameters);
 
             if (!uri.isEmpty()) {
                 try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
@@ -700,7 +678,7 @@ public class MfkBean {
 
             objectName = objectName.split("_")[0];
 
-            Map<String, URI> uri = getURI(Set.of(objectName), List.of("api", "sysInfo"), parameters);
+            Map<String, URI> uri = mfkServerBean.getURI(Set.of(objectName), List.of("api", "sysInfo"), parameters);
 
             if (!uri.isEmpty()) {
                 try (CloseableHttpClient httpClient = HttpClients.createDefault()) {
@@ -729,39 +707,6 @@ public class MfkBean {
         } else {
             logger.warn("Error parse ip address {}", objectName);
         }
-    }
-
-    private Map<String, URI> getURI(Set<String> objectNameList,
-                                    List<String> paths,
-                                    Map<String, String> parameters) {
-        Map<String, URI> result = new HashMap<>();
-
-        try (Connection connect = ds.getConnection();
-             PreparedStatement stm = connect.prepareStatement(SELECT_SERVER)) {
-            for (String objectName: objectNameList) {
-                stm.setString(1, objectName);
-                ResultSet res = stm.executeQuery();
-                if (res.next()) {
-                    ArrayList<String> path = new ArrayList<>(Arrays.asList(res.getString("path").split("/")));
-                    path.removeIf(String::isEmpty);
-                    path.addAll(paths);
-
-                    URIBuilder uriBuilder = new URIBuilder()
-                            .setScheme(res.getString("scheme"))
-                            .setHost(res.getString("host"))
-                            .setPort(res.getInt("port"))
-                            .setPathSegments(path);
-
-                    parameters.forEach(uriBuilder::addParameter);
-
-                    result.put(objectName, uriBuilder.build());
-                }
-            }
-        } catch (SQLException | URISyntaxException e) {
-            logger.warn("Error load URI {}", objectNameList, e);
-        }
-
-        return result;
     }
 
     private static class MfkServer {
