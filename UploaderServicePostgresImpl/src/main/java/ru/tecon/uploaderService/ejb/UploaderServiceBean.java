@@ -70,7 +70,7 @@ public class UploaderServiceBean implements UploaderServiceRemote {
                                 "where a.par_id = b.aspid_param_id and a.obj_id = b.aspid_object_id) " +
                     "and b.aspid_agr_id is null";
 
-    private static final String SELECT_START_DATE = "select time_stamp, par_value from admin.dz_input_start " +
+    private static final String SELECT_START_DATE = "select time_stamp + INTERVAL '1 s' AS time_stamp, par_value from admin.dz_input_start " +
             "where obj_id = ? and par_id = ? and stat_aggr = ?";
 
     private static final String FUNCTION_UPLOAD_DATA = "call dz_util.input_data(?)";

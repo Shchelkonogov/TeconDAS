@@ -53,7 +53,7 @@ public class MfkBean {
     private static final String SELECT_OBJECTS = "select concat(b.name, '_', a.name) " +
                                                     "from mfk_object a, mfk_server b " +
                                                         "where a.server_id = b.id";
-    private static final String SELECT_DATA = "select value, date, mc.name from mfk_data md " +
+    private static final String SELECT_DATA = "select distinct on (date_trunc('second', md.date), md.param_id) md.value, md.date, mc.name from mfk_data md " +
                                                 "join mfk_config mc " +
                                                     "on mc.id = md.param_id " +
                                                 "join public.mfk_server ms " +
@@ -64,7 +64,7 @@ public class MfkBean {
                                                             "and mc.name = any(?) " +
                                                             "and mo.name = ? " +
                                                             "and date > ? " +
-                                                        "order by date";
+                                                        "order by date_trunc('second', md.date), md.param_id, md.date desc";
     private static final String SELECT_ALL_SERVER = "select id, name, scheme, host, port, path from mfk_server";
     private static final String SELECT_MAX_DATE = "select mc.name as param_name, max(date) as date from mfk_data md " +
                                                     "join mfk_config mc " +
